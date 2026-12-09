@@ -11,3 +11,13 @@ def page_header(title: str, description: str) -> None:
     """
     st.title(title)
     st.caption(description)
+
+
+def empty_state(title: str, body: str) -> None:
+    """A bordered note for a page with nothing to show yet.
+
+    Say what is missing and how to proceed. Fixed text only.
+    """
+    with st.container(border=True):
+        st.markdown(f"**{title}**")
+        st.write(body)

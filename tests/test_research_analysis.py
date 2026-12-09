@@ -247,7 +247,7 @@ def test_shell_opens_the_library(monkeypatch: pytest.MonkeyPatch) -> None:
     app = AppTest.from_file(str(APP / "main.py"), default_timeout=90).run()
 
     assert not app.exception and app.title[0].value == "Library"
-    assert "No documents are indexed" in texts(app.info)
+    assert any("Your library is empty" in m.value for m in app.markdown)
 
 
 def test_pages() -> None:

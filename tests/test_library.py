@@ -1,15 +1,11 @@
 """Tests for app.library and the page, using temporary folders.
 
-The embedding model is replaced by a fake. Streamlit is replaced by a stand-in,
-so these do not show how the real page looks or behaves.
+The embedding model is replaced by a fake. The page itself is tested in
+test_library_view.py.
 """
 
 import hashlib
-import importlib
-import sys
-from contextlib import nullcontext
 from pathlib import Path
-from types import ModuleType, SimpleNamespace
 
 import pymupdf
 import pytest
@@ -198,49 +194,3 @@ def test_page_count_unknown_without_an_uploaded_file(
     result = library.index_upload("else.pdf", data, db, tmp_path / "other")
 
     assert entry(db, uploads, result["document_id"])["total_pages"] is None
-
-
-def test_page_lists_documents_and_reports_outcomes(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    shown: list[tuple[str, object]] = []
-
-    class Upload:
-        name = "a_[x](http).pdf"
-
-        def getvalue(self) -> bytes:
-            return b""
-
-    fake = ModuleType("streamlit")
-    for call in ("set_page_config", "title", "caption", "subheader", "write",
-                 "success", "info", "warning", "error", "dataframe", "markdown"):
-        setattr(fake, call, lambda *a, _c=call, **k: shown.append((_c, a[:1])))
-    fake.file_uploader = lambda *a, **k: Upload()
-    fake.button = lambda *a, **k: True
-    fake.spinner = lambda *a, **k: nullcontext()
-    fake.container = lambda *a, **k: nullcontext()
-    fake.column_config = SimpleNamespace(TextColumn=lambda **k: None)
-    monkeypatch.setitem(sys.modules, "streamlit", fake)
-    monkeypatch.delitem(sys.modules, "app.main", raising=False)
-    monkeypatch.delitem(sys.modules, "app.ui", raising=False)
-    monkeypatch.setattr(sys, "path", list(sys.path))
-    monkeypatch.delitem(sys.modules, "app.pages.Library", raising=False)
-    page = importlib.import_module("app.pages.Library")
-    row = {"document_name": "d.pdf", "document_id": "id",
-           "total_pages": None, "pages_with_text": 1, "chunk_count": 2}
-    monkeypatch.setattr(page, "library_entries", lambda: [row])
-
-    def refuse(name: str, data: bytes) -> None:
-        raise ValueError("The file is empty.")
-
-    monkeypatch.setattr(page, "index_upload", refuse)
-    page.main()
-    calls = dict(shown)
-
-    assert calls["title"] == ("Library",)
-    assert "empty" in calls["error"][0] and "success" not in calls
-    assert calls["dataframe"][0][0]["Pages"] == "unknown"
-    assert page.plain("[x](y)") == r"\[x\]\(y\)"
-    sys.modules.pop("app.pages.Library", None)
-    sys.modules.pop("app.main", None)
-    sys.modules.pop("app.ui", None)  # Bound to the fake streamlit.
