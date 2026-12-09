@@ -8,6 +8,7 @@ every value shown comes from the stored index or the upload itself.
 from typing import TypedDict
 
 from app import library
+from app.messages import user_message
 from app.library import IndexResult, LibraryEntry
 
 MAX_MB = library.MAX_UPLOAD_BYTES // (1024 * 1024)
@@ -53,7 +54,7 @@ def submit(name: str, data: bytes) -> Outcome:
     try:
         result = library.index_upload(name, data)
     except (ValueError, OSError, RuntimeError) as error:
-        return {"kind": "error", "message": str(error), "result": None}
+        return {"kind": "error", "message": user_message(str(error)), "result": None}
     kind = "duplicate" if result["status"] == "duplicate" else "indexed"
     return {"kind": kind, "message": "", "result": result}
 

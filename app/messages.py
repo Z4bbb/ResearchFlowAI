@@ -25,14 +25,25 @@ _RULES = [
 ]
 
 
+# A full path shows where the server keeps its files (and a user name), so
+# only the last part is kept: C:\Users\me\data\x.json becomes x.json.
+_PATHS = [
+    # A folder name may hold up to two spaces ("Program Files") but a space
+    # right after a full stop ends the sentence, so the path stops there.
+    (r'(?<!\w)[A-Za-z]:[\\/](?!/)'
+     r'(?:[^\\/:*?"<>|\s]+(?:(?<!\.) [^\\/:*?"<>|\s]+){0,2}[\\/])*', ""),
+    (r"(?<![\w/:.])/(?:[^/\s]+/)+", ""),
+]
+
+
 def user_message(text: str) -> str:
-    """The text with provider and setting names replaced.
+    """The text with provider names, setting names and folders removed.
 
     If anything changed, the original is logged for the developer. Messages
     never contain key values, so nothing secret is logged.
     """
     shown = text
-    for pattern, replacement in _RULES:
+    for pattern, replacement in _RULES + _PATHS:
         shown = re.sub(pattern, replacement, shown)
     if shown != text:
         LOG.warning("Backend message shown to the user as neutral text: %s", text)

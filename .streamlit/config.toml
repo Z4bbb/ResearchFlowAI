@@ -8,6 +8,9 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"  # Hides the Deploy button.
+# Uncaught errors show only their type in the browser, never a stack trace
+# with file paths. The full trace still appears in the server's terminal.
+showErrorDetails = "type"
 
 [theme]
 base = "light"

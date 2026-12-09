@@ -174,7 +174,7 @@ def _explain_failure(raw_file: Path, error: str) -> str:
     }.get(finished, "The reply failed validation.")
     return (
         f"No comparison result is shown. {cause} {error} The raw reply is "
-        f"saved in {raw_file}"
+        f"saved as {raw_file.name} in data/insights."
     )
 
 
