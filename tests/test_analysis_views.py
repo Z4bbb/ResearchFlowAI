@@ -8,8 +8,7 @@ import pytest
 
 from app import graph_view, insights, questions
 from tests.test_insights import (  # noqa: F401  (store is a fixture)
-    A, B, C, GAP, QUESTION, analyzed, kinds, page, press, section, store,
-    texts,
+    A, B, GAP, QUESTION, kinds, page, press, section, store, texts,
 )
 from tests.test_research_analysis import asked, ready, run  # noqa: F401
 
