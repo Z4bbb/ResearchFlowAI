@@ -1,0 +1,106 @@
+/* ResearchFlow AI design system.
+   Colours, fonts and radius come from .streamlit/config.toml; this file holds
+   only what the theme cannot express. Loaded once by app/main.py.
+
+   Tokens (use these instead of hex values in new code):
+   --rf-accent #12586E   --rf-text #16242F   --rf-muted #4F5F6B
+   --rf-border #D5DEE4   --rf-surface #FFFFFF --rf-bg-soft #F2F5F7 */
+:root {
+  --rf-accent: #12586E;
+  --rf-accent-soft: #E6F0F3;
+  --rf-text: #16242F;
+  --rf-muted: #4F5F6B;
+  --rf-border: #D5DEE4;
+  --rf-surface: #FFFFFF;
+  --rf-bg-soft: #F2F5F7;
+  --rf-radius: 8px;
+  --rf-shadow: 0 1px 2px rgba(22, 36, 47, 0.06);
+  /* Spacing scale: 4 / 8 / 16 / 24 / 32 px */
+  --rf-space-1: 0.25rem; --rf-space-2: 0.5rem; --rf-space-3: 1rem;
+  --rf-space-4: 1.5rem; --rf-space-5: 2rem;
+}
+
+/* ---- Layout: one readable content width on every page ---- */
+.stMainBlockContainer {
+  max-width: 1120px;
+  padding-top: var(--rf-space-5);
+  padding-bottom: var(--rf-space-5);
+}
+
+/* ---- Typography scale: h1 page, h2 section, h3 subsection ---- */
+.stMainBlockContainer h1 {
+  font-size: 1.85rem; letter-spacing: -0.02em; line-height: 1.2;
+  padding: 0 0 var(--rf-space-1);
+}
+.stMainBlockContainer h2 {
+  font-size: 1.35rem; letter-spacing: -0.01em;
+  padding: var(--rf-space-4) 0 var(--rf-space-2);
+}
+.stMainBlockContainer h3 {
+  font-size: 1.1rem; padding: var(--rf-space-3) 0 var(--rf-space-2);
+}
+/* Page description sits directly under the page title. */
+.stMainBlockContainer h1 + div [data-testid="stCaptionContainer"],
+.stMainBlockContainer [data-testid="stCaptionContainer"] {
+  color: var(--rf-muted); font-size: 0.95rem; line-height: 1.55;
+}
+[data-testid="stText"] {
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: inherit; line-height: 1.65;
+}
+
+/* ---- Cards: bordered containers ---- */
+[data-testid="stVerticalBlockBorderWrapper"] {
+  border-color: var(--rf-border); border-radius: var(--rf-radius);
+  background: var(--rf-surface); box-shadow: var(--rf-shadow);
+}
+
+/* ---- Buttons: primary is filled, secondary is outlined ---- */
+.stButton > button, .stDownloadButton > button {
+  border-radius: var(--rf-radius); font-weight: 600;
+  min-height: 2.5rem; transition: background-color 0.12s, border-color 0.12s;
+}
+.stButton > button[kind="primary"] { box-shadow: var(--rf-shadow); }
+.stButton > button:disabled, .stDownloadButton > button:disabled {
+  opacity: 0.55; cursor: not-allowed;
+}
+
+/* ---- Visible keyboard focus everywhere ---- */
+a:focus-visible, button:focus-visible, [role="tab"]:focus-visible,
+[role="button"]:focus-visible, input:focus-visible, textarea:focus-visible,
+[data-baseweb="select"]:focus-within {
+  outline: 2px solid var(--rf-accent); outline-offset: 2px;
+}
+
+/* ---- Alerts and tables ---- */
+[data-testid="stAlert"] { border-radius: var(--rf-radius); }
+[data-testid="stDataFrame"] {
+  border: 1px solid var(--rf-border); border-radius: var(--rf-radius);
+}
+[data-testid="stExpander"] details {
+  border-color: var(--rf-border); border-radius: var(--rf-radius);
+}
+
+/* ---- Sidebar ---- */
+[data-testid="stSidebar"] { border-right: 1px solid var(--rf-border); }
+[data-testid="stSidebarHeader"] { padding-bottom: var(--rf-space-2); }
+[data-testid="stSidebarNavLink"] {
+  border-radius: var(--rf-radius); font-weight: 500;
+  padding: 0.45rem 0.75rem; margin-bottom: 2px;
+}
+[data-testid="stSidebarNavLink"][aria-current="page"] {
+  background: var(--rf-accent-soft); color: var(--rf-accent);
+  font-weight: 650; border-left: 3px solid var(--rf-accent);
+}
+.rf-sidebar-note {
+  color: var(--rf-muted); font-size: 0.8rem; line-height: 1.5;
+}
+
+/* ---- Small screens ---- */
+@media (max-width: 640px) {
+  .stMainBlockContainer {
+    padding-left: var(--rf-space-3); padding-right: var(--rf-space-3);
+    padding-top: var(--rf-space-4);
+  }
+  .stMainBlockContainer h1 { font-size: 1.5rem; }
+}

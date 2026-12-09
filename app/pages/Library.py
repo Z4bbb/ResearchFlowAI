@@ -9,6 +9,7 @@ import streamlit as st
 
 from app.library import index_upload, library_entries
 from app.main import plain
+from app.ui import page_header
 
 
 def upload_section() -> None:
@@ -93,10 +94,10 @@ def library_section() -> None:
 
 def main() -> None:
     """Lay out the page."""
-    st.title("Library")
-    st.caption(
-        "PDFs are processed and stored on this computer. Indexing sends "
-        "nothing to DeepSeek or Tavily."
+    page_header(
+        "Library",
+        "Upload and index research papers. PDFs are processed and stored on "
+        "this computer. Indexing sends nothing to external services.",
     )
     upload_section()
     # Drawn after the upload, so a new document appears straight away.

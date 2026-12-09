@@ -9,6 +9,7 @@ import streamlit as st
 
 from app import analysis_views, insights, research
 from app.main import plain
+from app.ui import page_header
 
 
 def open_report(analysis: dict) -> None:
@@ -25,13 +26,10 @@ def open_report(analysis: dict) -> None:
 
 def main() -> None:
     """List saved comparisons and show the chosen one."""
-    st.set_page_config(
-        page_title="Reports - ResearchFlow AI", layout="wide"
-    )
-    st.title("Reports")
-    st.caption(
-        "Comparisons saved on this computer in data/insights. Written answers "
-        "are not saved. Nothing here sends anything."
+    page_header(
+        "Reports",
+        "Comparisons saved on this computer in data/insights. Written "
+        "answers are not saved. Nothing here sends anything.",
     )
     entries, unreadable = research.saved_analyses()
     if unreadable:

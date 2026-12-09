@@ -15,17 +15,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
 
-LOGO = Path(__file__).resolve().parent / "assets" / "logo.svg"
+ASSETS = Path(__file__).resolve().parent / "assets"
+LOGO = ASSETS / "logo.svg"
+LOGO_MARK = ASSETS / "logo_mark.svg"
+STYLESHEET = Path(__file__).resolve().parent / "styles.css"
 
-# Colours, fonts and corners are set in .streamlit/config.toml. This holds only
-# what the theme cannot express. It is fixed text: nothing is put into it.
-STYLE = """<style>
-.stMainBlockContainer { max-width: 1120px; padding-top: 3.5rem; }
-.stMainBlockContainer h1 { letter-spacing: -0.02em; padding-bottom: 0.25rem; }
-.stMainBlockContainer h3 { padding-top: 1.25rem; }
-[data-testid="stText"] { white-space: pre-wrap; overflow-wrap: anywhere;
-  font-family: inherit; line-height: 1.65; }
-</style>"""
+SIDEBAR_TITLE = "Data & Privacy"
+SIDEBAR_NOTE = (
+    "Your research documents are stored locally. Some analysis features use "
+    "external services to process submitted content."
+)
+
+
+def stylesheet() -> str:
+    """The design system CSS, wrapped for ``st.html``. Fixed file content."""
+    return f"<style>{STYLESHEET.read_text(encoding='utf-8')}</style>"
 
 
 def plain(text: str) -> str:
@@ -35,19 +39,36 @@ def plain(text: str) -> str:
 
 def main() -> None:
     """Draw the shell and run the chosen page."""
-    st.set_page_config(page_title="ResearchFlow AI", layout="wide")
-    st.logo(str(LOGO), size="large")
-    st.html(STYLE)
+    st.set_page_config(
+        page_title="ResearchFlow AI", page_icon=str(LOGO_MARK), layout="wide"
+    )
+    st.logo(str(LOGO), icon_image=str(LOGO_MARK), size="large")
+    st.html(stylesheet())
     page = st.navigation(
         [
-            st.Page("pages/Library.py", title="Library", default=True),
-            st.Page("pages/Research_Analysis.py", title="Research Analysis"),
+            st.Page(
+                "pages/Library.py", title="Library",
+                icon=":material/library_books:", default=True,
+            ),
+            st.Page(
+                "pages/Research_Analysis.py", title="Research Analysis",
+                icon=":material/query_stats:",
+            ),
             st.Page(
                 "pages/Literature_Review_Matrix.py",
                 title="Literature Review Matrix",
+                icon=":material/table_chart:",
             ),
-            st.Page("pages/Reports.py", title="Reports"),
+            st.Page(
+                "pages/Reports.py", title="Reports",
+                icon=":material/description:",
+            ),
         ]
+    )
+    st.sidebar.markdown(
+        f'<p class="rf-sidebar-note"><strong>{SIDEBAR_TITLE.replace("&", "&amp;")}'
+        f"</strong><br>{SIDEBAR_NOTE}</p>",
+        unsafe_allow_html=True,
     )
     page.run()
 

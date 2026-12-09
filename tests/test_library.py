@@ -222,6 +222,7 @@ def test_page_lists_documents_and_reports_outcomes(
     fake.column_config = SimpleNamespace(TextColumn=lambda **k: None)
     monkeypatch.setitem(sys.modules, "streamlit", fake)
     monkeypatch.delitem(sys.modules, "app.main", raising=False)
+    monkeypatch.delitem(sys.modules, "app.ui", raising=False)
     monkeypatch.setattr(sys, "path", list(sys.path))
     monkeypatch.delitem(sys.modules, "app.pages.Library", raising=False)
     page = importlib.import_module("app.pages.Library")
@@ -242,3 +243,4 @@ def test_page_lists_documents_and_reports_outcomes(
     assert page.plain("[x](y)") == r"\[x\]\(y\)"
     sys.modules.pop("app.pages.Library", None)
     sys.modules.pop("app.main", None)
+    sys.modules.pop("app.ui", None)  # Bound to the fake streamlit.

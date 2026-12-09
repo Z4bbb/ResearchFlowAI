@@ -14,6 +14,7 @@ import streamlit as st
 
 from app import analysis_views, insights, matrix, questions, research
 from app.main import plain
+from app.ui import page_header
 
 SECTIONS = [
     "Answer", "Key Findings", "Relationships", "Research Gaps", "Sources"
@@ -244,13 +245,10 @@ def results(selected: list[str], question: str) -> None:
 
 def main() -> None:
     """Lay out the workspace."""
-    st.set_page_config(
-        page_title="Research Analysis - ResearchFlow AI", layout="wide"
-    )
-    st.title("Research Analysis")
-    st.caption(
+    page_header(
+        "Research Analysis",
         "Select papers, ask a question, and explore the answer with its "
-        "evidence. Analyzing sends your question and paper text to DeepSeek."
+        "evidence. Analyzing sends your question and paper text to an external AI service.",
     )
     try:
         labels = questions.paper_labels(questions.list_documents())

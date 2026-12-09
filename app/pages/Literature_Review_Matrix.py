@@ -16,6 +16,7 @@ import streamlit as st
 from agent.synthesis import NOT_STATED
 from app import matrix, questions
 from app.main import plain
+from app.ui import page_header
 
 
 # st.table centres text vertically, which hides it beside a long cell.
@@ -125,13 +126,10 @@ def show_matrix(results: list, labels: dict[str, str]) -> None:
 
 def main() -> None:
     """Lay out the page."""
-    st.set_page_config(
-        page_title="Literature Review Matrix - ResearchFlow AI", layout="wide"
-    )
-    st.title("Literature Review Matrix")
-    st.caption(
-        "For each selected paper without a saved summary, the button sends "
-        "the paper's whole text to DeepSeek."
+    page_header(
+        "Literature Review Matrix",
+        "Compare papers side by side. For each selected paper without a "
+        "saved summary, the button sends the paper's whole text to an external AI service.",
     )
 
     try:
@@ -150,7 +148,7 @@ def main() -> None:
         except (ValueError, OSError, RuntimeError) as error:
             st.error(plain(str(error)))
             return
-        st.write(f"Pressing the button will make {missing} DeepSeek request(s).")
+        st.write(f"Pressing the button will make {missing} external AI request(s).")
 
     if st.button("Generate matrix", type="primary"):
         if not selected:
