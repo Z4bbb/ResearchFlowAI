@@ -9,7 +9,7 @@ import streamlit as st
 
 from app import analysis_views, insights, research
 from app.main import plain
-from app.ui import page_header
+from app.ui import empty_state, page_header
 
 
 def open_report(analysis: dict) -> None:
@@ -33,11 +33,16 @@ def main() -> None:
     )
     entries, unreadable = research.saved_analyses()
     if unreadable:
-        st.warning(f"{unreadable} saved file(s) could not be read.")
+        st.warning(
+            f"{unreadable} saved file(s) could not be read and are not "
+            "listed. They were not changed."
+        )
     if not entries:
-        st.info(
-            "No saved comparisons yet. Analyze two or more papers on the "
-            "Research Analysis page."
+        empty_state(
+            "No saved reports yet",
+            "A report is saved each time Analyze Research compares two or "
+            "more papers. Run an analysis on the Research Analysis page and "
+            "it will appear here.",
         )
         return
 
@@ -46,6 +51,7 @@ def main() -> None:
             p["document_name"] for p in entry["analysis"]["papers"]
         )
 
+    st.caption(f"{len(entries)} saved comparison(s), newest first.")
     number = st.selectbox(
         "Saved comparison", range(len(entries)),
         format_func=lambda i: (
@@ -55,23 +61,31 @@ def main() -> None:
     )
     entry = entries[number]
     analysis = entry["analysis"]
+    try:
+        report = insights.export_json(analysis)
+        analysis_views.synthesis_items(analysis)  # Fails early if damaged.
+        analysis_views.cited_reference_rows(analysis)
+    except (KeyError, TypeError, ValueError, IndexError):
+        st.error(
+            "This saved file is incomplete and cannot be shown. The file "
+            "was not changed."
+        )
+        return
+
     with st.container(border=True):
         st.markdown(f"**{plain(analysis['question'])}**")
         st.caption(plain(
             f"Saved {entry['saved_at']} | {names(entry)} | "
             f"File: {entry['path'].name}"
         ))
-        try:
-            report = insights.export_json(analysis)
-            analysis_views.show_report(analysis)
-        except (KeyError, TypeError, ValueError):
-            st.error("This saved file is incomplete and cannot be shown.")
-            return
-        st.download_button(
+        download, load, _ = st.columns([1, 1, 1])
+        download.download_button(
             "Download as JSON", data=report,
             file_name=f"{entry['path'].stem}.json", mime="application/json",
+            help="Findings, relationships, gaps and source references. "
+            "Passage text is not included.",
         )
-        st.button(
+        load.button(
             "Load into Research Analysis", on_click=open_report,
             args=(analysis,),
         )
@@ -79,6 +93,10 @@ def main() -> None:
             "After loading, open Research Analysis to explore it. Evidence "
             "checks are not part of a saved comparison."
         )
+    try:
+        analysis_views.show_report(analysis)
+    except (KeyError, TypeError, ValueError, IndexError):
+        st.error("This saved file is incomplete and cannot be shown.")
 
 
 if __name__ == "__main__":

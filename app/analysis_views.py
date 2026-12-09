@@ -348,10 +348,8 @@ def show_findings(analysis: dict) -> None:
         evidence_check(analysis)
 
 
-def show_gaps(analysis: dict) -> None:
-    """What authors stated, kept apart from what the model suggests."""
-    if not show_status(analysis):
-        return
+def gap_sections(analysis: dict) -> None:
+    """Author-stated gaps, kept apart from the model's suggestions."""
     items = synthesis_items(analysis)
     stated = "Author-stated gaps"
     suggested = "Suggested research directions (by the model)"
@@ -375,6 +373,12 @@ def show_gaps(analysis: dict) -> None:
         items, suggested, "No direction was suggested.", detail=True,
         prefix="Model suggestion: ",
     )
+
+
+def show_gaps(analysis: dict) -> None:
+    """Research gaps, after the comparison's status."""
+    if show_status(analysis):
+        gap_sections(analysis)
 
 
 def show_all_sources(answer: dict | None, analysis: dict | None) -> None:
@@ -409,18 +413,69 @@ def show_all_sources(answer: dict | None, analysis: dict | None) -> None:
     show_sources(analysis, items[chosen]["evidence"])
 
 
+def cited_reference_rows(analysis: dict) -> list[dict]:
+    """Every reference an accepted item cites, with where it is used.
+
+    Read from the saved file only: passage text is not stored there.
+    """
+    sources = {s["reference"]: s for s in analysis["synthesis"]["sources"]}
+    names = {p["document_id"]: p["document_name"] for p in analysis["papers"]}
+    used: dict[int, list[str]] = {}
+    for item in synthesis_items(analysis):
+        for evidence in item["evidence"]:
+            for reference in evidence["references"]:
+                where = used.setdefault(reference, [])
+                if item["section"] not in where:
+                    where.append(item["section"])
+    return [
+        {
+            "Reference": reference,
+            "Paper": names.get(
+                sources[reference]["document_id"],
+                sources[reference]["document_name"],
+            ),
+            "Page": sources[reference]["page_number"],
+            "Chunk index": sources[reference]["chunk_index"],
+            "Cited in": ", ".join(used[reference]),
+        }
+        for reference in sorted(used) if reference in sources
+    ]
+
+
 def show_report(analysis: dict) -> None:
-    """A saved comparison, read only."""
+    """A saved comparison as a read-only report, section by section.
+
+    Raises KeyError, TypeError, IndexError or ValueError for damaged data;
+    callers should check with ``synthesis_items`` first.
+    """
+    if not show_status(analysis):
+        return
+    st.header("Summary")
     show_overview(analysis)
-    items = synthesis_items(analysis)
-    titles = list(dict.fromkeys(i["section"] for i in items))
-    for section in titles:
-        with st.expander(section):
-            for entry in items:
-                if entry["section"] == section:
-                    st.markdown("- " + plain(entry["title"]))
-    if not titles:
-        st.write("No item was accepted in this comparison.")
+
+    st.header("Key findings")
+    findings_by_paper(analysis)
+
+    st.header("Relationships")
+    relationship_summary(analysis)
+    relationship_details(analysis)
+
+    st.header("Research gaps")
+    gap_sections(analysis)
+
+    st.header("Sources")
+    st.caption(
+        "References cited by the accepted items above. Reference numbers "
+        "run in one sequence across all papers in this comparison. Passage "
+        "text is not saved with a report; load it into Research Analysis "
+        "and open Sources to read the passages."
+    )
+    rows = cited_reference_rows(analysis)
+    if rows:
+        st.dataframe(rows, hide_index=True)
+    else:
+        st.write("No accepted item cites a source.")
+    show_rejected(analysis)
 
 
 # --- Relationship map ---------------------------------------------

@@ -219,7 +219,10 @@ def reports() -> AppTest:
 
 
 def test_reports_are_empty_until_something_is_saved(store) -> None:
-    assert "No saved comparisons" in texts(reports().info)
+    app = reports()
+
+    assert any("No saved reports yet" in m.value for m in app.markdown)
+    assert not app.selectbox
 
 
 def test_reports_list_load_and_skip_broken_files(store, asked) -> None:
