@@ -102,6 +102,45 @@ a:focus-visible, button:focus-visible, [role="tab"]:focus-visible,
   color: var(--rf-muted); font-size: 0.8rem; line-height: 1.5;
 }
 
+/* ---- Literature review matrix (built by app/matrix_view.py) ---- */
+.matrix-scroll {
+  overflow: auto; max-height: 70vh; border: 1px solid var(--rf-border);
+  border-radius: var(--rf-radius); background: var(--rf-surface);
+}
+.matrix {
+  border-collapse: separate; border-spacing: 0; min-width: 1400px;
+  font-size: 0.9rem; line-height: 1.55; color: var(--rf-text);
+}
+.matrix th, .matrix td {
+  border-right: 1px solid var(--rf-border);
+  border-bottom: 1px solid var(--rf-border);
+  padding: 10px 12px; vertical-align: top; text-align: left;
+  white-space: pre-wrap; min-width: 200px; overflow-wrap: anywhere;
+}
+.matrix th {
+  position: sticky; top: 0; z-index: 1; background: var(--rf-bg-soft);
+}
+.matrix td:first-child {
+  position: sticky; left: 0; background: var(--rf-surface);
+  font-weight: 600; min-width: 160px; max-width: 220px;
+}
+.matrix th:first-child { left: 0; z-index: 2; }
+.matrix td.missing {
+  color: var(--rf-muted); font-style: italic; background: #FAFBFC;
+}
+.matrix .cite { color: var(--rf-accent); font-weight: 600; }
+.matrix summary {
+  cursor: pointer; color: var(--rf-accent); font-weight: 600;
+  margin-top: 4px;
+}
+.matrix-scroll:focus-visible, .matrix summary:focus-visible {
+  outline: 2px solid var(--rf-accent); outline-offset: 2px;
+}
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
 /* ---- Small screens ---- */
 @media (max-width: 640px) {
   .stMainBlockContainer {

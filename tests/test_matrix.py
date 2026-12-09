@@ -250,7 +250,7 @@ def test_page_builds_a_matrix_and_does_not_repeat_requests(store) -> None:
 
     assert len(store.requests) == 2 and not app.exception
     assert table(app).count("<tr>") == 3  # Headings and two papers.
-    assert "<th>Key findings</th>" in table(app)
+    assert '<th scope="col">Key findings</th>' in table(app)
     assert len(app.expander) == 2 and len(app.dataframe) == 2
     app.button[0].click().run()
     assert len(store.requests) == 2
@@ -285,9 +285,9 @@ def test_table_does_not_render_untrusted_markup(
 def test_page_with_nothing_selected(store) -> None:
     app = page()
 
-    app.button[0].click().run()
-
-    assert "at least one" in texts(app.error) and store.requests == []
+    assert app.button[0].disabled  # Cannot be pressed without a paper.
+    assert "Select at least one paper" in texts(app.caption)
+    assert store.requests == []
 
 
 def test_page_with_an_empty_library(store) -> None:
@@ -295,4 +295,5 @@ def test_page_with_an_empty_library(store) -> None:
 
     app = page()
 
-    assert "No papers are indexed" in texts(app.info) and not app.button
+    assert any("No papers to compare yet" in m.value for m in app.markdown)
+    assert not app.button

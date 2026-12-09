@@ -1,127 +1,144 @@
 """Streamlit page: compare structured summaries of several papers.
 
-DeepSeek is called only when the button is pressed, and only for papers with
-no saved summary. The results are kept in ``st.session_state``.
+An external AI service is called only when the button is pressed, and only for
+papers with no saved summary. The results are kept in ``st.session_state``.
 """
 
-import re
 import sys
-from html import escape
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import streamlit as st
 
-from agent.synthesis import NOT_STATED
-from app import matrix, questions
+from agent.synthesis import _is_not_stated
+from app import matrix, matrix_view, questions
 from app.main import plain
-from app.ui import page_header
+from app.ui import empty_state, page_header
+
+COLUMN_NOTE = (
+    "Each paper becomes one row with seven columns: "
+    + ", ".join(matrix.COLUMNS.values())
+    + ". Cells are written by an AI from the paper, cite their sources as "
+    "[n] and are not verified. \u201cNot stated\u201d means the paper does "
+    "not say; it is not a processing failure."
+)
 
 
-# st.table centres text vertically, which hides it beside a long cell.
-TABLE_STYLE = """<style>
-.matrix-scroll { overflow: auto; max-height: 70vh; border: 1px solid #d5dee4;
-  border-radius: 8px; }
-.matrix { border-collapse: separate; border-spacing: 0; min-width: 1500px;
-  font-size: 0.9rem; line-height: 1.5; color: #16242f; }
-.matrix th, .matrix td {
-  border-right: 1px solid #d5dee4; border-bottom: 1px solid #d5dee4;
-  padding: 10px 12px; vertical-align: top; text-align: left;
-  white-space: pre-wrap; min-width: 200px; overflow-wrap: anywhere;
-}
-.matrix th { position: sticky; top: 0; background: #f2f5f7; z-index: 1; }
-.matrix td:first-child { position: sticky; left: 0; background: #fff;
-  font-weight: 600; min-width: 160px; max-width: 220px; }
-.matrix th:first-child { left: 0; z-index: 2; }
-.matrix td.missing { color: #5d6b76; font-style: italic;
-  background: #fafbfc; }
-.matrix .cite { color: #12586e; font-weight: 600; }
-</style>"""
-
-
-def cell(value: str) -> str:
-    """One cell: escaped first, then citations and gaps are marked."""
-    if value == NOT_STATED:
-        return f'<td class="missing">— {escape(value)}</td>'
-    marked = re.sub(
-        r"\[\d+(?:\s*,\s*\d+)*\]",
-        r'<span class="cite">\g<0></span>',
-        escape(value),
-    )
-    return f"<td>{marked}</td>"
-
-
-def table_html(rows: list[dict[str, str]]) -> str:
-    """Build the table. Every value is escaped: the text is untrusted."""
-    head = "".join(f"<th>{escape(name)}</th>" for name in rows[0])
-    body = "".join(
-        "<tr>"
-        + "".join(cell(value) for value in row.values())
-        + "</tr>"
-        for row in rows
-    )
-    return (
-        f'{TABLE_STYLE}<div class="matrix-scroll"><table class="matrix">'
-        f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
-    )
+def restore_selection(labels: dict[str, str]) -> None:
+    """Give the paper selector its last value after another page."""
+    if "mx_papers" not in st.session_state:
+        st.session_state["mx_papers"] = st.session_state.get(
+            "saved_mx_papers", []
+        )
+    # A paper may have left the library since it was selected.
+    st.session_state["mx_papers"] = [
+        i for i in st.session_state["mx_papers"] if i in labels
+    ]
 
 
 def generate(selected: list[str], labels: dict[str, str]) -> None:
     """Summarize the selected papers one at a time, showing progress."""
     st.session_state.pop("matrix", None)
+    st.session_state.pop("matrix_for", None)
     bar = st.progress(0.0)
     results = []
     for number, document_id in enumerate(selected):
+        try:
+            saved = matrix.cached_summary(document_id) is not None
+        except (ValueError, OSError, RuntimeError):
+            saved = False  # summarize_selected reports the real problem.
+        action = "Reusing the saved summary of" if saved else "Summarizing"
         bar.progress(
             number / len(selected),
             text=plain(
-                f"Paper {number + 1} of {len(selected)}: {labels[document_id]}"
+                f"{action} paper {number + 1} of {len(selected)}: "
+                f"{labels[document_id]}"
             ),
         )
         results.append(matrix.summarize_selected(document_id))
     bar.empty()
     st.session_state["matrix"] = results
+    st.session_state["matrix_for"] = sorted(selected)
 
 
-def show_matrix(results: list, labels: dict[str, str]) -> None:
-    """Show the table, each paper's sources and the download."""
+def show_outcome(results: list, labels: dict[str, str]) -> None:
+    """Per-paper problems, then one line on how the run went."""
     for result in results:
         name = labels.get(result["document_id"], result["document_id"])
         if result["error"]:
             st.error(plain(f"{name}: {result['error']}"))
         if result["warning"]:
             st.warning(plain(f"{name}: {result['warning']}"))
+    found = matrix_view.counts(results)
+    if found["failed"] and found["done"]:
+        st.warning(
+            f"{found['failed']} of {found['total']} paper(s) could not be "
+            "summarized and are not in the matrix. The others are shown."
+        )
+    elif found["failed"]:
+        st.warning(
+            "No paper could be summarized, so there is no matrix. "
+            "See the messages above."
+        )
 
+
+def paper_details(summary: dict) -> None:
+    """One paper in full: every column, citation warnings and sources."""
+    with st.expander(plain(summary["document_name"])):
+        for key, heading in matrix.COLUMNS.items():
+            st.markdown(f"**{heading}**")
+            value = summary["sections"][key]
+            if _is_not_stated(value):
+                st.caption("Not stated in the paper.")
+            else:
+                st.text(value)  # Plain text: model output is untrusted.
+        for warning in matrix.citation_warnings(summary):
+            st.warning(plain(warning))
+        sources = matrix.cited_sources(summary)
+        if sources:
+            st.markdown("**Sources cited**")
+            st.dataframe(sources, hide_index=True)
+        else:
+            st.write("This summary cites no sources.")
+
+
+def show_matrix(results: list, labels: dict[str, str]) -> None:
+    """Show the table, the download and each paper's details."""
+    show_outcome(results, labels)
     done = [r for r in results if r["summary"]]
     if not done:
         return
     summaries = [r["summary"] for r in done]
-    reused = sum(r["from_cache"] for r in done)
+    found = matrix_view.counts(results)
     st.subheader("Matrix")
     st.caption(
-        f"{len(done)} paper(s): {reused} reused, {len(done) - reused} newly "
-        "generated. Summaries are not verified. Reference numbers restart at "
-        "1 for each paper."
+        f"{found['done']} paper(s): {found['reused']} reused, "
+        f"{found['new']} newly generated. Summaries are not verified. "
+        "Reference numbers restart at 1 for each paper. Scroll sideways to "
+        "see every column; long cells fold, so press Show more."
     )
-    st.html(table_html([matrix.matrix_row(s) for s in summaries]))
+    st.html(matrix_view.table_html([matrix.matrix_row(s) for s in summaries]))
+
+    st.success(
+        f"The matrix is ready to export: {found['done']} paper(s), with "
+        "sources and citation warnings."
+    )
     st.download_button(
         "Download CSV (includes sources)",
         data=matrix.to_csv(summaries),
         file_name="literature_review_matrix.csv",
         mime="text/csv",
     )
+    st.caption(
+        "Cells that begin with =, +, - or @ get a leading apostrophe, so a "
+        "spreadsheet never runs them as formulas."
+    )
 
-    st.subheader("Sources and citation warnings")
+    st.subheader("Paper details and sources")
+    st.caption("Open a paper to read every column in full.")
     for summary in summaries:
-        with st.expander(plain(summary["document_name"])):
-            for warning in matrix.citation_warnings(summary):
-                st.warning(plain(warning))
-            sources = matrix.cited_sources(summary)
-            if sources:
-                st.dataframe(sources, hide_index=True)
-            else:
-                st.write("This summary cites no sources.")
+        paper_details(summary)
 
 
 def main() -> None:
@@ -129,7 +146,8 @@ def main() -> None:
     page_header(
         "Literature Review Matrix",
         "Compare papers side by side. For each selected paper without a "
-        "saved summary, the button sends the paper's whole text to an external AI service.",
+        "saved summary, the button sends the paper's whole text to an "
+        "external AI service.",
     )
 
     try:
@@ -138,26 +156,65 @@ def main() -> None:
         st.error(f"The library could not be read: {plain(str(error))}")
         return
     if not labels:
-        st.info("No papers are indexed yet. Add a PDF on the Library page.")
+        empty_state(
+            "No papers to compare yet",
+            "Add a PDF on the Library page, then come back to build a "
+            "matrix from your indexed papers.",
+        )
         return
 
-    selected = st.multiselect("Papers", list(labels), format_func=labels.get)
-    if selected:
-        try:
-            missing = sum(matrix.cached_summary(i) is None for i in selected)
-        except (ValueError, OSError, RuntimeError) as error:
-            st.error(plain(str(error)))
-            return
-        st.write(f"Pressing the button will make {missing} external AI request(s).")
-
-    if st.button("Generate matrix", type="primary"):
-        if not selected:
-            st.error("Select at least one paper.")
+    restore_selection(labels)
+    with st.container(border=True):
+        st.subheader("Choose papers")
+        selected = st.multiselect(
+            "Papers", list(labels), format_func=labels.get, key="mx_papers",
+            placeholder="Choose one or more indexed papers",
+        )
+        st.session_state["saved_mx_papers"] = selected
+        st.caption(f"{len(selected)} of {len(labels)} paper(s) selected.")
+        st.caption(COLUMN_NOTE)
+        if selected:
+            try:
+                missing = sum(
+                    matrix.cached_summary(i) is None for i in selected
+                )
+            except (ValueError, OSError, RuntimeError) as error:
+                st.error(plain(str(error)))
+                return
+            st.write(
+                f"Pressing the button will make {missing} external AI "
+                f"request(s). {len(selected) - missing} paper(s) already "
+                "have a saved summary and will be reused."
+            )
         else:
-            generate(selected, labels)
+            st.caption("Select at least one paper to generate a matrix.")
+        pressed = st.button(
+            "Generate matrix", type="primary", disabled=not selected
+        )
+    if pressed and selected:
+        generate(selected, labels)
 
-    if "matrix" in st.session_state:
-        show_matrix(st.session_state["matrix"], labels)
+    results = st.session_state.get("matrix")
+    if results is None:
+        if not pressed:
+            empty_state(
+                "No matrix yet",
+                "Choose papers above and press Generate matrix. Your "
+                "matrix appears here and can be downloaded as CSV.",
+            )
+        return
+    if st.session_state.get("matrix_for") != sorted(selected):
+        st.warning(
+            "The selected papers have changed since this matrix was made. "
+            "Press Generate matrix to update it."
+        )
+    try:
+        show_matrix(results, labels)
+    except (KeyError, TypeError, IndexError):
+        st.error(
+            "This matrix is incomplete or damaged and cannot be shown. "
+            "Press Generate matrix to build it again."
+        )
 
 
 if __name__ == "__main__":
