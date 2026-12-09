@@ -214,7 +214,7 @@ def evidence_check(analysis: dict) -> None:
         return
     st.caption(
         "Checks each paper finding (not themes or gaps) against its cited "
-        f"passages. This makes {requests} DeepSeek request(s)."
+        f"passages. This makes {requests} external AI request(s)."
     )
     if st.button("Check Evidence"):
         try:

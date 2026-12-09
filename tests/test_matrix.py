@@ -238,7 +238,7 @@ def test_page_makes_no_request_until_the_button(store) -> None:
     app.multiselect[0].set_value([A, B]).run()
 
     assert store.requests == []
-    assert "2 DeepSeek request(s)" in texts(app.markdown)
+    assert "2 external AI request(s)" in texts(app.markdown)
 
 
 def test_page_builds_a_matrix_and_does_not_repeat_requests(store) -> None:

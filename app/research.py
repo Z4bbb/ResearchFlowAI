@@ -78,14 +78,14 @@ def request_estimate(
             if len(document_ids) < 2
             else "Comparison is switched off."
         )
-        return f"Up to 1 DeepSeek request (the answer). {reason}"
+        return f"Up to 1 external AI request (the answer). {reason}"
     if question and saved_comparison(question, document_ids):
         return (
-            "Up to 1 DeepSeek request (the answer). A saved comparison for "
+            "Up to 1 external AI request (the answer). A saved comparison for "
             "these inputs will be reused."
         )
     missing = sum(matrix.cached_summary(i) is None for i in document_ids)
     return (
-        f"Up to {missing + 2} DeepSeek request(s): the answer, {missing} "
+        f"Up to {missing + 2} external AI request(s): the answer, {missing} "
         "paper summary(ies) not yet saved, and one comparison."
     )

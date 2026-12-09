@@ -170,7 +170,7 @@ def _explain_failure(raw_file: Path, error: str) -> str:
         finished = None
     cause = {
         "length": "The reply was cut off at the length limit.",
-        "stop": "DeepSeek finished the reply, but it failed validation.",
+        "stop": "The AI service finished the reply, but it failed validation.",
     }.get(finished, "The reply failed validation.")
     return (
         f"No comparison result is shown. {cause} {error} The raw reply is "

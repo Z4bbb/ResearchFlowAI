@@ -425,7 +425,7 @@ def test_page_sends_nothing_until_analyze(store) -> None:
     app.multiselect[0].set_value([A, B]).run()
 
     assert store.requests == []
-    assert "Up to 4 DeepSeek request(s)" in texts(app.caption)
+    assert "Up to 4 external AI request(s)" in texts(app.caption)
     assert app.text_area[0].value == ""
 
 
