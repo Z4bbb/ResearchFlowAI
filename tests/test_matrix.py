@@ -224,6 +224,11 @@ def page() -> AppTest:
     return AppTest.from_file(PAGE, default_timeout=60).run()
 
 
+def generate_button(app: AppTest):
+    [button] = [b for b in app.button if b.label == "Generate matrix"]
+    return button
+
+
 def table(app: AppTest) -> str:
     [element] = app.get("html")
     return element.proto.body
@@ -245,14 +250,14 @@ def test_page_builds_a_matrix_and_does_not_repeat_requests(store) -> None:
     app = page()
     app.multiselect[0].set_value([A, B]).run()
 
-    app.button[0].click().run()
+    generate_button(app).click().run()
     app.run()  # An unrelated rerun.
 
     assert len(store.requests) == 2 and not app.exception
     assert table(app).count("<tr>") == 3  # Headings and two papers.
     assert '<th scope="col">Key findings</th>' in table(app)
     assert len(app.expander) == 2 and len(app.dataframe) == 2
-    app.button[0].click().run()
+    generate_button(app).click().run()
     assert len(store.requests) == 2
     assert "2 reused, 0 newly generated" in texts(app.caption)
 
@@ -262,7 +267,7 @@ def test_page_keeps_good_rows_when_one_paper_fails(store) -> None:
     app = page()
     app.multiselect[0].set_value([A, B]).run()
 
-    app.button[0].click().run()
+    generate_button(app).click().run()
 
     assert "a.pdf" in app.error[0].value.replace("\\", "")
     assert table(app).count("<tr>") == 2 and not app.exception
@@ -277,7 +282,7 @@ def test_table_does_not_render_untrusted_markup(
     app = page()
     app.multiselect[0].set_value([A]).run()
 
-    app.button[0].click().run()
+    generate_button(app).click().run()
 
     assert "<img" not in table(app) and "&lt;img" in table(app)
 
@@ -285,7 +290,7 @@ def test_table_does_not_render_untrusted_markup(
 def test_page_with_nothing_selected(store) -> None:
     app = page()
 
-    assert app.button[0].disabled  # Cannot be pressed without a paper.
+    assert generate_button(app).disabled  # Cannot be pressed without a paper.
     assert "Select at least one paper" in texts(app.caption)
     assert store.requests == []
 

@@ -13,13 +13,13 @@ from streamlit.testing.v1 import AppTest
 from agent import synthesis
 from app import matrix, matrix_view
 from tests.test_matrix import (  # noqa: F401  (store is a fixture)
-    A, B, PAGE, SECTIONS, page, store, table, texts,
+    A, B, PAGE, SECTIONS, generate_button, page, store, table, texts,
 )
 
 
 def generate(app, ids):
     app.multiselect[0].set_value(ids).run()
-    return app.button[0].click().run()
+    return generate_button(app).click().run()
 
 
 # ---- Table building ---------------------------------------------------------
@@ -92,7 +92,7 @@ def test_counts() -> None:
 def test_empty_selection_shows_guidance(store) -> None:
     app = page()
 
-    assert app.button[0].disabled
+    assert generate_button(app).disabled
     assert "0 of 2 paper(s) selected" in texts(app.caption)
     assert any("No matrix yet" in m.value for m in app.markdown)
     assert not app.get("html") and store.requests == []
@@ -112,7 +112,7 @@ def test_multiple_papers_and_request_estimate(store) -> None:
     assert "2 external AI request(s)" in texts(app.markdown)
     assert "0 paper(s) already have a saved summary" in texts(app.markdown)
 
-    app.button[0].click().run()
+    generate_button(app).click().run()
     assert table(app).count("<tr>") == 3 and len(store.requests) == 2
     assert "2 external AI request(s)" not in texts(app.error)
     app.run()

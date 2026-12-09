@@ -141,6 +141,18 @@ a:focus-visible, button:focus-visible, [role="tab"]:focus-visible,
   clip: rect(0 0 0 0); white-space: nowrap;
 }
 
+/* ---- Long names and wide figures stay inside the page ---- */
+.stMainBlockContainer p, .stMainBlockContainer li,
+.stMainBlockContainer [data-testid="stCaptionContainer"] {
+  overflow-wrap: anywhere;
+}
+[data-testid="stPlotlyChart"] { overflow-x: auto; max-width: 100%; }
+
+/* ---- Respect the reader's motion setting ---- */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
 /* ---- Small screens ---- */
 @media (max-width: 640px) {
   .stMainBlockContainer {
@@ -148,4 +160,7 @@ a:focus-visible, button:focus-visible, [role="tab"]:focus-visible,
     padding-top: var(--rf-space-4);
   }
   .stMainBlockContainer h1 { font-size: 1.5rem; }
+  /* Comfortable touch targets. */
+  .stButton > button, .stDownloadButton > button { min-height: 2.75rem; }
+  .matrix { min-width: 900px; }
 }

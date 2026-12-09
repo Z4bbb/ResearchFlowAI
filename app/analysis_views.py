@@ -9,6 +9,7 @@ import streamlit as st
 
 from app import graph_view, insights, questions
 from app.main import plain
+from app.messages import user_message
 
 PLOT_CONFIG = {"scrollZoom": True, "displaylogo": False}
 
@@ -88,7 +89,9 @@ def show_sources(analysis: dict, evidence: list[dict]) -> None:
     try:
         rows = insights.source_rows(analysis, evidence)
     except (ValueError, OSError, RuntimeError) as error:
-        st.error(plain(f"The passages could not be read: {error}"))
+        st.error(plain(
+            f"The passages could not be read: {user_message(str(error))}"
+        ))
         return
     for row in rows:
         with st.expander(plain(
@@ -124,11 +127,12 @@ def show_status(analysis: dict) -> bool:
     for paper in analysis["papers"]:
         if paper["error"]:
             st.error(plain(
-                f"Left out, {paper['document_name']}: {paper['error']}"
+                f"Left out, {paper['document_name']}: "
+                f"{user_message(paper['error'])}"
             ))
     synthesis = analysis["synthesis"]
     if synthesis is None:
-        st.error(plain(analysis["error"]))
+        st.error(plain(user_message(analysis["error"])))
         return False
     for note in synthesis["notes"]:
         st.warning(plain(note))
@@ -223,7 +227,7 @@ def evidence_check(analysis: dict) -> None:
     try:
         requests = insights.pending_check_requests(synthesis)
     except (ValueError, OSError, RuntimeError) as error:
-        st.error(plain(str(error)))
+        st.error(plain(user_message(str(error))))
         return
     st.caption(
         "Checks each paper finding (not themes or gaps) against its cited "
@@ -234,7 +238,7 @@ def evidence_check(analysis: dict) -> None:
             with st.spinner("Checking..."):
                 report = insights.check_evidence(synthesis)
         except (ValueError, OSError, RuntimeError) as error:
-            st.error(plain(str(error)))
+            st.error(plain(user_message(str(error))))
         else:
             st.session_state["insights_check"] = report
             keep(report, "finding_check")
@@ -244,7 +248,7 @@ def evidence_check(analysis: dict) -> None:
         st.info("No finding has been checked.")
         return
     for error in report["errors"]:
-        st.error(plain(error))
+        st.error(plain(user_message(error)))
     st.dataframe(
         [
             {

@@ -14,6 +14,7 @@ import streamlit as st
 from agent.synthesis import _is_not_stated
 from app import matrix, matrix_view, questions
 from app.main import plain
+from app.messages import user_message
 from app.ui import empty_state, page_header
 
 COLUMN_NOTE = (
@@ -35,6 +36,11 @@ def restore_selection(labels: dict[str, str]) -> None:
     st.session_state["mx_papers"] = [
         i for i in st.session_state["mx_papers"] if i in labels
     ]
+
+
+def select_all(document_ids: list[str]) -> None:
+    """Button callback: runs before the selector is drawn."""
+    st.session_state["mx_papers"] = document_ids
 
 
 def generate(selected: list[str], labels: dict[str, str]) -> None:
@@ -67,7 +73,7 @@ def show_outcome(results: list, labels: dict[str, str]) -> None:
     for result in results:
         name = labels.get(result["document_id"], result["document_id"])
         if result["error"]:
-            st.error(plain(f"{name}: {result['error']}"))
+            st.error(plain(f"{name}: {user_message(result['error'])}"))
         if result["warning"]:
             st.warning(plain(f"{name}: {result['warning']}"))
     found = matrix_view.counts(results)
@@ -171,7 +177,12 @@ def main() -> None:
             placeholder="Choose one or more indexed papers",
         )
         st.session_state["saved_mx_papers"] = selected
-        st.caption(f"{len(selected)} of {len(labels)} paper(s) selected.")
+        count, everything = st.columns([3, 1], vertical_alignment="center")
+        count.caption(f"{len(selected)} of {len(labels)} paper(s) selected.")
+        everything.button(
+            "Select all papers", type="tertiary", on_click=select_all,
+            args=(list(labels),),
+        )
         st.caption(COLUMN_NOTE)
         if selected:
             try:
@@ -179,7 +190,7 @@ def main() -> None:
                     matrix.cached_summary(i) is None for i in selected
                 )
             except (ValueError, OSError, RuntimeError) as error:
-                st.error(plain(str(error)))
+                st.error(plain(user_message(str(error))))
                 return
             st.write(
                 f"Pressing the button will make {missing} external AI "

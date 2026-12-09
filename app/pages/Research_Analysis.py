@@ -14,6 +14,7 @@ import streamlit as st
 
 from app import analysis_views, insights, matrix, questions, research
 from app.main import plain
+from app.messages import user_message
 from app.ui import page_header
 
 SECTIONS = [
@@ -117,7 +118,9 @@ def compare_papers(
     try:
         insights.check_selection(question, selected)
     except ValueError as error:
-        st.session_state["ra_note"] = f"Papers were not compared: {error}"
+        st.session_state["ra_note"] = (
+            f"Papers were not compared: {user_message(str(error))}"
+        )
         return
     bar = st.progress(0.0)
     results = []
@@ -168,7 +171,7 @@ def analyze(
             with st.spinner("Searching the papers and writing the answer..."):
                 answer = questions.ask(question, selected)
         except (ValueError, OSError, RuntimeError) as error:
-            st.error(plain(str(error)))
+            st.error(plain(user_message(str(error))))
             return
         # Stored at once, so an interrupted run does not ask it again.
         st.session_state["answer"] = answer
@@ -191,7 +194,9 @@ def analyze(
     try:
         compare_papers(question, selected, labels, again)
     except (ValueError, OSError, RuntimeError) as error:
-        st.session_state["ra_note"] = f"Papers were not compared: {error}"
+        st.session_state["ra_note"] = (
+            f"Papers were not compared: {user_message(str(error))}"
+        )
 
 
 def clear_comparison() -> None:
@@ -241,7 +246,8 @@ def show_results(selected: list[str], question: str) -> None:
     if analysis and analysis["synthesis"] is None:
         st.error(plain(
             "The comparison did not succeed, so Key Findings, Relationships "
-            f"and Research Gaps are unavailable. {analysis['error']}"
+            f"and Research Gaps are unavailable. "
+            f"{user_message(analysis['error'])}"
         ))
     restore("ra_section", SECTIONS[0])
     section = st.segmented_control(
@@ -304,7 +310,7 @@ def main() -> None:
                 question.strip(), selected, compare
             ))
         except (ValueError, OSError, RuntimeError) as error:
-            st.error(plain(str(error)))
+            st.error(plain(user_message(str(error))))
     with st.expander("How Analyze Research works"):
         st.markdown(HOW_IT_WORKS)
     if pressed:
