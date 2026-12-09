@@ -1,0 +1,70 @@
+# ResearchFlow AI
+# A leading "/" means "only in the project root", so that source folders
+# with the same name (e.g. src/reports/) are not hidden.
+
+# --- Virtual environments ---
+.venv/
+
+# --- Python cache and compiled files ---
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Environment files and secrets ---
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# --- IDE and editor configuration ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Uploaded documents and generated reports ---
+/uploads/
+/reports/
+/data/
+
+# --- ChromaDB vector store and local storage ---
+/chroma_db/
+/.chroma/
+/storage/
+
+# --- SQLite databases (including journal files) ---
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# --- Logs and temporary files ---
+*.log
+/logs/
+/tmp/
+/temp/
+*.tmp
+
+# --- Operating system metadata ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/

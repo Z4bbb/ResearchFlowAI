@@ -1,0 +1,27 @@
+[server]
+# Only this computer can open the app. The default also allows the network.
+address = "localhost"
+maxUploadSize = 20  # MB. Keep equal to MAX_UPLOAD_BYTES in app/library.py.
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"  # Hides the Deploy button.
+
+[theme]
+base = "light"
+primaryColor = "#12586E"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F2F5F7"
+textColor = "#16242F"
+linkColor = "#12586E"
+borderColor = "#D5DEE4"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "0.5rem"
+headingFontWeights = 650
+
+[theme.sidebar]
+backgroundColor = "#F2F5F7"
+secondaryBackgroundColor = "#FFFFFF"

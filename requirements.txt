@@ -1,0 +1,13 @@
+# Direct dependencies. Install with:
+#   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+chromadb==1.5.9
+openai==3.65.0
+# plotly: the Research Insights graph (zoom, pan, click selection).
+plotly==7.2.0
+pymupdf==2.2
+python-dotenv==1.2.4
+sentence-transformers==6.3.0
+streamlit==1.68.0
+
+# Used by the tests. httpx2 comes with openai.
+pytest==9.2.0
