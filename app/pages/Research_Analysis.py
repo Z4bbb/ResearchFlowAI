@@ -19,6 +19,16 @@ from app.ui import page_header
 SECTIONS = [
     "Answer", "Key Findings", "Relationships", "Research Gaps", "Sources"
 ]
+HOW_IT_WORKS = """\
+1. **Answer.** Passages relevant to your question are retrieved from each \
+selected paper and an AI writes a cited answer.
+2. **Compare.** With two or more papers, the AI also summarizes each paper \
+and compares them: key findings, relationships and research gaps.
+3. **Check.** Every statement keeps its reference numbers, so you can open \
+the original passage and page under Sources.
+
+Everything the AI writes is unverified. Results are kept while you move \
+between pages, and a saved comparison is reused instead of asking again."""
 EXAMPLES = [
     "What are the main findings of these papers?",
     "How do the authors' methodologies differ?",
@@ -56,19 +66,22 @@ def inputs(labels: dict[str, str]) -> tuple[list[str], str, bool, bool]:
         i for i in st.session_state["ra_papers"] if i in labels
     ]
     selected = st.multiselect(
-        "1. Select research papers", list(labels), format_func=labels.get,
-        key="ra_papers",
+        "Papers to analyze", list(labels), format_func=labels.get,
+        key="ra_papers", placeholder="Choose one or more indexed papers",
     )
     st.session_state["saved_ra_papers"] = selected
-    st.button(
+    count, everything = st.columns([3, 1], vertical_alignment="center")
+    count.caption(f"{len(selected)} of {len(labels)} paper(s) selected.")
+    everything.button(
         "Select all papers", type="tertiary", on_click=select_all,
         args=(list(labels),),
     )
 
     restore("ra_question", "")
     question = st.text_area(
-        "2. Enter a research question", key="ra_question",
+        "Research question", key="ra_question",
         placeholder="What would you like to learn from these papers?",
+        help="Ask about findings, methods, differences or gaps.",
     )
     st.session_state["saved_ra_question"] = question
     st.pills("Examples", EXAMPLES, key="ra_example", on_change=use_example)
@@ -78,6 +91,7 @@ def inputs(labels: dict[str, str]) -> tuple[list[str], str, bool, bool]:
         compare = st.checkbox(
             "Compare the papers (findings, relationships and gaps)",
             key="ra_compare",
+            help="Needs two or more papers. Uses extra AI requests.",
         )
         st.session_state["saved_ra_compare"] = compare
         again = st.checkbox(
@@ -187,6 +201,18 @@ def clear_comparison() -> None:
 
 
 def results(selected: list[str], question: str) -> None:
+    """Show the stored results, or say they cannot be shown."""
+    try:
+        show_results(selected, question)
+    except (KeyError, TypeError, IndexError, ValueError):
+        st.error(
+            "These results are incomplete or damaged and cannot be shown. "
+            "Press Analyze Research again with \"Run again\" ticked under "
+            "Options to rebuild them."
+        )
+
+
+def show_results(selected: list[str], question: str) -> None:
     """Show the stored results, one section at a time."""
     answer = st.session_state.get("answer")
     analysis = st.session_state.get("insights")
@@ -195,6 +221,12 @@ def results(selected: list[str], question: str) -> None:
         return
     st.divider()
     st.header("Results")
+    shown_for = st.session_state["answer_for"] if answer else (
+        analysis_views.inputs_of(analysis)
+    )
+    st.caption(plain(
+        f"Question: {shown_for[0]} | {len(shown_for[1])} paper(s)"
+    ))
     current = (question.strip(), sorted(selected))
     made_for = [st.session_state["answer_for"]] if answer else []
     if analysis:
@@ -260,14 +292,21 @@ def main() -> None:
         return
 
     with st.container(border=True):
+        st.subheader("Configure your analysis")
         selected, question, compare, again = inputs(labels)
-        pressed = st.button("Analyze Research", type="primary")
+        # Disabled only without papers. A typed question is committed when
+        # the box loses focus, so disabling on it could swallow the click.
+        pressed = st.button(
+            "Analyze Research", type="primary", disabled=not selected
+        )
         try:
             st.caption(research.request_estimate(
                 question.strip(), selected, compare
             ))
         except (ValueError, OSError, RuntimeError) as error:
             st.error(plain(str(error)))
+    with st.expander("How Analyze Research works"):
+        st.markdown(HOW_IT_WORKS)
     if pressed:
         analyze(question, selected, labels, compare, again)
 

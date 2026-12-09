@@ -128,10 +128,12 @@ def test_selected_papers(
 
 def test_no_paper_selected(isolate) -> None:
     app = page()
+    app.text_area[0].input("What changed?").run()
 
-    submit(app)
-
-    assert isolate.calls == [] and "at least one" in texts(app.error)
+    [button] = [b for b in app.button if b.label == "Analyze Research"]
+    assert button.disabled  # Cannot be pressed without a paper.
+    assert "Select at least one paper" in texts(app.caption)
+    assert isolate.calls == []
 
 
 def test_blank_question(isolate) -> None:

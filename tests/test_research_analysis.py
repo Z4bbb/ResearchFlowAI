@@ -120,8 +120,13 @@ def test_sections_show_their_content(store, asked) -> None:
     app = run()
 
     section(app, "Key Findings")
+    assert "P1 finding" in texts(app.markdown)
+    assert "Informal payments" not in texts(app.markdown)  # In Relationships.
+    section(app, "Relationships")
     assert "Informal payments" in texts(app.markdown)
+    assert "Both report payments" in texts(app.markdown)
     assert "BROAD THEME" not in texts(app.markdown)
+    assert "BAD CONFLICT" not in texts(app.markdown)
     section(app, "Research Gaps")
     headings = texts(app.subheader)
     assert "Author-stated gaps" in headings and "Suggested" in headings
